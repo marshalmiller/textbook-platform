@@ -1,0 +1,11 @@
+This is page 1 of the simple test book.
+
+This is page 2 of the simple test book.
+
+This is page 3 of the simple test book.
+
+This is page 4 of the simple test book.
+
+This is page 5 of the simple test book.
+
+This is the final page of the simple test book.

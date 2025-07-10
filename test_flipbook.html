@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flipbook Test</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/turn.js/3.3.5/turn.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background: #f0f0f0;
+        }
+        
+        .flipbook {
+            width: 800px;
+            height: 600px;
+            margin: 20px auto;
+            background: white;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        .page {
+            width: 400px;
+            height: 600px;
+            background: white;
+            border: 1px solid #ddd;
+            padding: 20px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+        }
+        
+        .cover {
+            background: linear-gradient(135deg, #8B4513 0%, #A0522D 100%);
+            color: white;
+            font-weight: bold;
+        }
+        
+        .controls {
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            border: none;
+            background: #007bff;
+            color: white;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <h1>Turn.js Test</h1>
+    
+    <div id="flipbook" class="flipbook">
+        <div class="page cover">
+            <h2>Test Book</h2>
+            <p>Cover Page</p>
+        </div>
+        <div class="page">
+            <h3>Page 1</h3>
+            <p>This is the first page of content</p>
+        </div>
+        <div class="page">
+            <h3>Page 2</h3>
+            <p>This is the second page of content</p>
+        </div>
+        <div class="page">
+            <h3>Page 3</h3>
+            <p>This is the third page of content</p>
+        </div>
+        <div class="page">
+            <h3>Page 4</h3>
+            <p>This is the fourth page of content</p>
+        </div>
+        <div class="page cover">
+            <h2>The End</h2>
+        </div>
+    </div>
+    
+    <div class="controls">
+        <button id="prev">Previous</button>
+        <span id="page-info">Page 1 of 6</span>
+        <button id="next">Next</button>
+    </div>
+    
+    <script>
+        $(document).ready(function() {
+            let currentPage = 1;
+            let totalPages = 6;
+            
+            // Initialize flipbook
+            $('#flipbook').turn({
+                width: 800,
+                height: 600,
+                autoCenter: true,
+                gradients: true,
+                elevation: 50,
+                pages: totalPages,
+                when: {
+                    turned: function(event, page) {
+                        currentPage = page;
+                        updatePageInfo();
+                    }
+                }
+            });
+            
+            // Button handlers
+            $('#prev').click(function() {
+                if (currentPage > 1) {
+                    $('#flipbook').turn('previous');
+                }
+            });
+            
+            $('#next').click(function() {
+                if (currentPage < totalPages) {
+                    $('#flipbook').turn('next');
+                }
+            });
+            
+            function updatePageInfo() {
+                $('#page-info').text('Page ' + currentPage + ' of ' + totalPages);
+                $('#prev').prop('disabled', currentPage <= 1);
+                $('#next').prop('disabled', currentPage >= totalPages);
+            }
+            
+            // Initialize page info
+            updatePageInfo();
+        });
+    </script>
+</body>
+</html>

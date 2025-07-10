@@ -1,0 +1,46 @@
+This is a test ebook created for testing the new page-flipping ebook reader functionality.
+
+Chapter 1: Introduction to the Ebook Reader
+Welcome to the new and improved ebook reader! This reader features realistic page-turning animations that make reading feel like you're using a real book. With this new interface, you can:
+
+- View books with realistic page-turning animations
+- Navigate through pages using the Previous/Next buttons
+- Read books in a two-page spread format
+- Toggle fullscreen mode for immersive reading
+- Support for PDF, EPUB, and text formats
+
+Chapter 2: How to Use the Reader
+Using the ebook reader is intuitive and straightforward:
+
+1. Select a book from your library
+2. Click on the book to open it in the reader
+3. Use the navigation controls at the bottom to move between pages
+4. Click on the edges of the pages to flip them
+5. Use the fullscreen button for distraction-free reading
+
+Chapter 3: Features and Benefits
+The new ebook reader includes many advanced features:
+
+- Realistic page-turning animations powered by Turn.js
+- Responsive design that works on different screen sizes
+- PDF rendering with high quality using PDF.js
+- EPUB support for industry-standard ebooks
+- Text-based books with automatic pagination
+- Keyboard navigation support
+- Fullscreen reading mode
+- Smooth transitions and professional styling
+
+Chapter 4: Technical Implementation
+The ebook reader is built using modern web technologies:
+
+- Vue.js for reactive user interface
+- PDF.js for PDF rendering
+- ePub.js for EPUB support
+- Turn.js for page-flipping animations
+- HTML5 Canvas for rendering
+- CSS3 for styling and animations
+
+Chapter 5: Conclusion
+With this new ebook reader, you can enjoy a more immersive and engaging reading experience. The realistic page-turning animations and professional interface make reading on screen feel more like reading a physical book.
+
+Thank you for using the Online Bookshelf application!

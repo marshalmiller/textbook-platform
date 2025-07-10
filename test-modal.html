@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Login Test</title>
+</head>
+<body>
+    <h1>Testing Login Modal</h1>
+    <div id="test">
+        <button @click="showLogin = true">Show Login</button>
+        <div v-if="showLogin" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center;">
+            <div style="background: white; padding: 20px;">
+                <h2>Login Modal</h2>
+                <p>Modal Content</p>
+                <button @click="showLogin = false">Close</button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script>
+        const { createApp } = Vue;
+        createApp({
+            data() {
+                return {
+                    showLogin: false
+                };
+            }
+        }).mount('#test');
+    </script>
+</body>
+</html>

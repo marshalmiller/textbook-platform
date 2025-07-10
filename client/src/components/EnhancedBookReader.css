@@ -1,0 +1,174 @@
+/* Enhanced Book Reader Styles */
+.react-pdf__Page {
+  margin: 0 auto;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.react-pdf__Page__canvas {
+  border-radius: 8px;
+  max-width: 100%;
+  height: auto;
+}
+
+.react-pdf__Page__textContent {
+  border-radius: 8px;
+}
+
+.react-pdf__Page__annotations {
+  border-radius: 8px;
+}
+
+/* Page transition animations */
+.page-transition {
+  transition: opacity 0.3s ease-in-out;
+}
+
+.page-transition.loading {
+  opacity: 0.5;
+}
+
+/* Fullscreen styles */
+.fullscreen-reader {
+  background: #f5f5f5;
+  padding: 20px;
+}
+
+.fullscreen-reader.dark {
+  background: #121212;
+}
+
+/* Enhanced text view styles */
+.text-view-container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 40px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  font-family: 'Georgia', serif;
+  line-height: 1.8;
+}
+
+.text-view-container.dark {
+  background: #1e1e1e;
+  color: #ffffff;
+}
+
+.text-view-container h1,
+.text-view-container h2,
+.text-view-container h3,
+.text-view-container h4,
+.text-view-container h5,
+.text-view-container h6 {
+  color: #1976d2;
+  margin: 30px 0 15px 0;
+  font-weight: 600;
+}
+
+.text-view-container.dark h1,
+.text-view-container.dark h2,
+.text-view-container.dark h3,
+.text-view-container.dark h4,
+.text-view-container.dark h5,
+.text-view-container.dark h6 {
+  color: #90caf9;
+}
+
+.text-view-container p {
+  margin-bottom: 16px;
+  text-align: justify;
+  text-indent: 2em;
+}
+
+/* Loading animations */
+@keyframes pulse {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.pulse-animation {
+  animation: pulse 2s infinite;
+}
+
+/* Navigation controls */
+.page-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin: 20px 0;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.page-controls.dark {
+  background: rgba(30, 30, 30, 0.9);
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .text-view-container {
+    padding: 20px;
+    margin: 10px;
+  }
+  
+  .page-controls {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  
+  .react-pdf__Page {
+    max-width: 100%;
+    margin: 0 auto;
+  }
+}
+
+/* Zoom controls */
+.zoom-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.9);
+  padding: 8px 16px;
+  border-radius: 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.zoom-controls.dark {
+  background: rgba(30, 30, 30, 0.9);
+}
+
+/* Smooth scrolling */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
