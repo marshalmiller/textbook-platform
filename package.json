@@ -1,7 +1,7 @@
 {
-  "name": "online-bookshelf",
-  "version": "1.0.0",
-  "description": "A web app to display documents and ebooks online",
+  "name": "edu-textbook-platform",
+  "version": "2.0.0",
+  "description": "A comprehensive online platform for publishing and reading educational textbooks",
   "main": "server/index.js",
   "scripts": {
     "dev": "concurrently \"npm run server\" \"npm run client\"",
@@ -10,7 +10,7 @@
     "build": "cd client && npm run build",
     "install-deps": "npm install && cd server && npm install && cd ../client && npm install"
   },
-  "keywords": ["ebook", "reader", "online", "bookshelf"],
+  "keywords": ["education", "textbook", "elearning", "publishing", "students", "academic"],
   "author": "",
   "license": "GPL-3.0-only",
   "devDependencies": {

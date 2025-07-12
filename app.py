@@ -16,6 +16,8 @@ import logging
 import hashlib
 import secrets
 from functools import wraps
+import textwrap
+from PIL import Image, ImageDraw, ImageFont
 
 # PDF processing
 import pdfplumber
@@ -26,10 +28,6 @@ from docx import Document
 import ebooklib
 from ebooklib import epub
 from bs4 import BeautifulSoup
-
-# Image processing for covers
-from PIL import Image, ImageDraw, ImageFont
-import textwrap
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -60,49 +58,177 @@ def get_db():
     return conn
 
 def init_db():
-    """Initialize database tables"""
+    """Initialize database tables for educational textbook platform"""
     conn = get_db()
     cursor = conn.cursor()
     
-    # Create books table
+    # Create institutions table
     cursor.execute('''
-        CREATE TABLE IF NOT EXISTS books (
+        CREATE TABLE IF NOT EXISTS institutions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            domain TEXT UNIQUE,
+            logo_path TEXT,
+            settings TEXT, -- JSON string for institution-specific settings
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+    
+    # Create users table with educational roles
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT UNIQUE NOT NULL,
+            email TEXT UNIQUE,
+            password TEXT NOT NULL,
+            role TEXT NOT NULL DEFAULT 'student',
+            first_name TEXT,
+            last_name TEXT,
+            institution_id INTEGER,
+            student_id TEXT,
+            avatar_path TEXT,
+            preferences TEXT, -- JSON string for user preferences
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (institution_id) REFERENCES institutions (id)
+        )
+    ''')
+    
+    # Create courses table
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS courses (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            code TEXT NOT NULL,
+            name TEXT NOT NULL,
+            description TEXT,
+            institution_id INTEGER,
+            instructor_id INTEGER,
+            semester TEXT,
+            year INTEGER,
+            is_active BOOLEAN DEFAULT 1,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (institution_id) REFERENCES institutions (id),
+            FOREIGN KEY (instructor_id) REFERENCES users (id)
+        )
+    ''')
+    
+    # Create textbooks table (enhanced from books)
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS textbooks (
             id TEXT PRIMARY KEY,
             title TEXT NOT NULL,
             author TEXT,
+            publisher TEXT,
+            isbn TEXT,
+            edition TEXT,
+            subject TEXT,
+            academic_level TEXT,
+            prerequisites TEXT,
+            learning_objectives TEXT,
             filename TEXT NOT NULL,
             filepath TEXT NOT NULL,
             content TEXT,
             file_type TEXT NOT NULL,
             file_size INTEGER NOT NULL,
             cover_path TEXT,
-            upload_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            publisher_id INTEGER,
+            is_published BOOLEAN DEFAULT 0,
+            publication_date TIMESTAMP,
+            upload_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (publisher_id) REFERENCES users (id)
         )
     ''')
     
-    # Add cover_path column if it doesn't exist (for existing databases)
-    try:
-        cursor.execute('ALTER TABLE books ADD COLUMN cover_path TEXT')
-    except sqlite3.OperationalError:
-        # Column already exists
-        pass
-    
-    # Create settings table
+    # Create course_textbooks relationship table
     cursor.execute('''
-        CREATE TABLE IF NOT EXISTS settings (
-            key TEXT PRIMARY KEY,
-            value TEXT NOT NULL
-        )
-    ''')
-    
-    # Create users table with roles
-    cursor.execute('''
-        CREATE TABLE IF NOT EXISTS users (
+        CREATE TABLE IF NOT EXISTS course_textbooks (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            username TEXT UNIQUE NOT NULL,
-            password TEXT NOT NULL,
-            role TEXT NOT NULL DEFAULT 'publisher',
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            course_id INTEGER NOT NULL,
+            textbook_id TEXT NOT NULL,
+            is_required BOOLEAN DEFAULT 1,
+            assigned_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (course_id) REFERENCES courses (id),
+            FOREIGN KEY (textbook_id) REFERENCES textbooks (id),
+            UNIQUE(course_id, textbook_id)
+        )
+    ''')
+    
+    # Create student enrollments table
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS enrollments (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            student_id INTEGER NOT NULL,
+            course_id INTEGER NOT NULL,
+            enrollment_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            status TEXT DEFAULT 'active',
+            FOREIGN KEY (student_id) REFERENCES users (id),
+            FOREIGN KEY (course_id) REFERENCES courses (id),
+            UNIQUE(student_id, course_id)
+        )
+    ''')
+    
+    # Create reading progress table
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS reading_progress (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            textbook_id TEXT NOT NULL,
+            page_number INTEGER DEFAULT 0,
+            total_pages INTEGER,
+            reading_time INTEGER DEFAULT 0, -- in seconds
+            last_read TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            completion_percentage REAL DEFAULT 0.0,
+            FOREIGN KEY (user_id) REFERENCES users (id),
+            FOREIGN KEY (textbook_id) REFERENCES textbooks (id),
+            UNIQUE(user_id, textbook_id)
+        )
+    ''')
+    
+    # Create annotations table
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS annotations (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            textbook_id TEXT NOT NULL,
+            page_number INTEGER NOT NULL,
+            annotation_type TEXT NOT NULL, -- highlight, note, bookmark
+            content TEXT,
+            position_data TEXT, -- JSON for storing position coordinates
+            color TEXT DEFAULT '#ffff00',
+            is_shared BOOLEAN DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users (id),
+            FOREIGN KEY (textbook_id) REFERENCES textbooks (id)
+        )
+    ''')
+    
+    # Create discussion forums table
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS discussion_topics (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            textbook_id TEXT,
+            chapter_section TEXT,
+            course_id INTEGER,
+            created_by INTEGER NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (textbook_id) REFERENCES textbooks (id),
+            FOREIGN KEY (course_id) REFERENCES courses (id),
+            FOREIGN KEY (created_by) REFERENCES users (id)
+        )
+    ''')
+    
+    # Create discussion posts table
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS discussion_posts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            topic_id INTEGER NOT NULL,
+            user_id INTEGER NOT NULL,
+            content TEXT NOT NULL,
+            parent_post_id INTEGER,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (topic_id) REFERENCES discussion_topics (id),
+            FOREIGN KEY (user_id) REFERENCES users (id),
+            FOREIGN KEY (parent_post_id) REFERENCES discussion_posts (id)
         )
     ''')
     
@@ -118,25 +244,51 @@ def init_db():
         )
     ''')
     
-    # Insert default settings
-    cursor.execute('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)', 
-                   ('theme', 'light'))
-    cursor.execute('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)', 
-                   ('app_name', 'Online Bookshelf'))
-    cursor.execute('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)', 
-                   ('logo_path', ''))
+    # Create settings table
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS settings (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        )
+    ''')
     
-    # Insert default users
-    cursor.execute('INSERT OR IGNORE INTO users (username, password, role) VALUES (?, ?, ?)',
-                   ('admin', hash_password('admin'), 'admin'))
-    cursor.execute('INSERT OR IGNORE INTO users (username, password, role) VALUES (?, ?, ?)',
-                   ('publisher', hash_password('publisher'), 'publisher'))
+    # Insert default settings
+    cursor.execute('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)',
+                   ('theme', 'light'))
+    cursor.execute('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)',
+                   ('app_name', 'EduTextbook Platform'))
+    cursor.execute('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)',
+                   ('logo_path', ''))
+
+    # Create default institution
+    cursor.execute('''INSERT OR IGNORE INTO institutions (id, name, domain)
+                      VALUES (?, ?, ?)''', (1, 'Demo University', 'demo.edu'))
+
+    # Insert default users with new roles
+    user_cols = '''(username, email, password, role, first_name, 
+                     last_name, institution_id)'''
+    cursor.execute(f'''INSERT OR IGNORE INTO users {user_cols}
+                       VALUES (?, ?, ?, ?, ?, ?, ?)''',
+                   ('admin', 'admin@demo.edu', hash_password('admin'),
+                    'admin', 'System', 'Administrator', 1))
+    cursor.execute(f'''INSERT OR IGNORE INTO users {user_cols}
+                       VALUES (?, ?, ?, ?, ?, ?, ?)''',
+                   ('instructor', 'instructor@demo.edu',
+                    hash_password('instructor'), 'instructor', 'Jane', 'Smith', 1))
+    cursor.execute(f'''INSERT OR IGNORE INTO users {user_cols}
+                       VALUES (?, ?, ?, ?, ?, ?, ?)''',
+                   ('publisher', 'publisher@demo.edu',
+                    hash_password('publisher'), 'publisher', 'John', 'Publisher', 1))
+    cursor.execute(f'''INSERT OR IGNORE INTO users {user_cols}
+                       VALUES (?, ?, ?, ?, ?, ?, ?)''',
+                   ('student', 'student@demo.edu', hash_password('student'),
+                    'student', 'Alice', 'Johnson', 1))
     
     conn.commit()
     conn.close()
     
-    # Generate covers for existing books
-    migrate_existing_books()
+    # Migrate existing books to textbooks if needed
+    # migrate_existing_books()
 
 def extract_content(filepath, file_type):
     """Extract text content from various file types"""
@@ -357,6 +509,20 @@ def require_admin(f):
     return decorated_function
 
 
+def token_required(f):
+    """Decorator to require authentication token"""
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        token = request.headers.get('Authorization', '').replace('Bearer ', '')
+        user = verify_user_token(token)
+        
+        if not user:
+            return jsonify({'error': 'Authentication required'}), 401
+        
+        return f(user, *args, **kwargs)
+    return decorated_function
+
+
 def generate_admin_token():
     """Generate a secure admin token for frontend (legacy support)"""
     return secrets.token_urlsafe(32)
@@ -412,6 +578,18 @@ def upload_book(current_user):
         # Get metadata from form
         title = request.form.get('title', filename)
         author = request.form.get('author', '')
+        publisher = request.form.get('publisher', '')
+        isbn = request.form.get('isbn', '')
+        edition = request.form.get('edition', '')
+        subject = request.form.get('subject', '')
+        academic_level = request.form.get('academic_level', '')
+        prerequisites = request.form.get('prerequisites', '')
+        learning_objectives = request.form.get('learning_objectives', '')
+        
+        # Set publisher_id from current user if they are a publisher
+        publisher_id = (current_user['id']
+                        if current_user['role'] in ['publisher', 'admin']
+                        else None)
         
         # Handle cover image
         cover_path = None
@@ -431,12 +609,16 @@ def upload_book(current_user):
         conn = get_db()
         cursor = conn.cursor()
         cursor.execute('''
-            INSERT INTO books
-            (id, title, author, filename, filepath, content, file_type, 
-             file_size, cover_path)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ''', (book_id, title, author, filename, filepath, content, file_ext,
-              file_size, cover_path))
+            INSERT INTO textbooks
+            (id, title, author, publisher, isbn, edition, subject, 
+             academic_level, prerequisites, learning_objectives,
+             filename, filepath, content, file_type, file_size, cover_path,
+             publisher_id, is_published)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (book_id, title, author, publisher, isbn, edition, subject,
+              academic_level, prerequisites, learning_objectives,
+              filename, filepath, content, file_ext, file_size, cover_path,
+              publisher_id, True))
         conn.commit()
         conn.close()
         
@@ -461,7 +643,7 @@ def get_books():
         cursor.execute('''
             SELECT id, title, author, filename, file_type, upload_date, 
                    file_size, cover_path
-            FROM books
+            FROM textbooks
             ORDER BY upload_date DESC
         ''')
         books = [dict(row) for row in cursor.fetchall()]
@@ -479,7 +661,7 @@ def get_book(book_id):
     try:
         conn = get_db()
         cursor = conn.cursor()
-        cursor.execute('SELECT * FROM books WHERE id = ?', (book_id,))
+        cursor.execute('SELECT * FROM textbooks WHERE id = ?', (book_id,))
         book = cursor.fetchone()
         conn.close()
         
@@ -498,7 +680,7 @@ def view_book(book_id):
     try:
         conn = get_db()
         cursor = conn.cursor()
-        cursor.execute('SELECT * FROM books WHERE id = ?', (book_id,))
+        cursor.execute('SELECT * FROM textbooks WHERE id = ?', (book_id,))
         book = cursor.fetchone()
         conn.close()
         
@@ -534,7 +716,7 @@ def download_book(book_id):
     try:
         conn = get_db()
         cursor = conn.cursor()
-        cursor.execute('SELECT * FROM books WHERE id = ?', (book_id,))
+        cursor.execute('SELECT * FROM textbooks WHERE id = ?', (book_id,))
         book = cursor.fetchone()
         conn.close()
         
@@ -556,12 +738,15 @@ def download_book(book_id):
         return jsonify({'error': 'Failed to download book'}), 500
 
 @app.route('/api/books/<book_id>', methods=['DELETE'])
-def delete_book(book_id):
-    """Delete a book"""
+@require_auth(allowed_roles=['admin', 'publisher'])
+def delete_book(book_id, current_user):
+    """Delete a book (requires admin or publisher role)"""
     try:
         conn = get_db()
         cursor = conn.cursor()
-        cursor.execute('SELECT filepath FROM books WHERE id = ?', (book_id,))
+        cursor.execute(
+            'SELECT filepath FROM textbooks WHERE id = ?', (book_id,)
+        )
         book = cursor.fetchone()
         
         if not book:
@@ -573,7 +758,7 @@ def delete_book(book_id):
             os.remove(filepath)
         
         # Delete from database
-        cursor.execute('DELETE FROM books WHERE id = ?', (book_id,))
+        cursor.execute('DELETE FROM textbooks WHERE id = ?', (book_id,))
         conn.commit()
         conn.close()
         
@@ -597,10 +782,10 @@ def search_books():
         cursor = conn.cursor()
         cursor.execute('''
             SELECT id, title, author, filename, file_type, upload_date
-            FROM books
+            FROM textbooks
             WHERE title LIKE ? OR author LIKE ? OR content LIKE ?
-            ORDER BY 
-                CASE 
+            ORDER BY
+                CASE
                     WHEN title LIKE ? THEN 1
                     WHEN author LIKE ? THEN 2
                     ELSE 3
@@ -901,83 +1086,476 @@ def delete_user(user_id, current_user):
         logger.error(f"Error deleting user: {str(e)}")
         return jsonify({'error': 'Failed to delete user'}), 500
 
-# Image processing functions
+# Educational Platform API Endpoints
 
-def create_cover_directories():
-    """Create directories for storing book covers"""
-    covers_dir = os.path.join(app.config['UPLOAD_FOLDER'], 'covers')
-    os.makedirs(covers_dir, exist_ok=True)
-    return covers_dir
+@app.route('/api/auth/verify', methods=['GET'])
+@token_required
+def verify_auth_token(current_user):
+    """Verify authentication token and return user data"""
+    return jsonify({
+        'user': {
+            'id': current_user['id'],
+            'username': current_user['username'],
+            'email': current_user.get('email'),
+            'role': current_user['role'],
+            'first_name': current_user.get('first_name'),
+            'last_name': current_user.get('last_name'),
+            'institution_id': current_user.get('institution_id')
+        }
+    })
+
+@app.route('/api/student/courses', methods=['GET'])
+@token_required
+def get_student_courses(current_user):
+    """Get courses for a student"""
+    if current_user['role'] != 'student':
+        return jsonify({'error': 'Student access required'}), 403
+    
+    try:
+        conn = get_db()
+        cursor = conn.cursor()
+        
+        cursor.execute('''
+            SELECT c.id, c.code, c.name, c.description, c.semester, c.year,
+                   u.first_name || ' ' || u.last_name as instructor_name,
+                   COUNT(ct.textbook_id) as textbook_count
+            FROM courses c
+            JOIN enrollments e ON c.id = e.course_id
+            JOIN users u ON c.instructor_id = u.id
+            LEFT JOIN course_textbooks ct ON c.id = ct.course_id
+            WHERE e.student_id = ? AND e.status = 'active'
+            GROUP BY c.id
+        ''', (current_user['id'],))
+        
+        courses = []
+        for row in cursor.fetchall():
+            courses.append({
+                'id': row[0],
+                'code': row[1],
+                'name': row[2],
+                'description': row[3],
+                'semester': row[4],
+                'year': row[5],
+                'instructor_name': row[6],
+                'textbook_count': row[7]
+            })
+        
+        conn.close()
+        return jsonify(courses)
+        
+    except Exception as e:
+        logger.error(f"Error fetching student courses: {str(e)}")
+        return jsonify({'error': 'Failed to fetch courses'}), 500
+
+@app.route('/api/student/recent-textbooks', methods=['GET'])
+@token_required
+def get_student_recent_textbooks(current_user):
+    """Get recently accessed textbooks for a student"""
+    if current_user['role'] != 'student':
+        return jsonify({'error': 'Student access required'}), 403
+    
+    try:
+        conn = get_db()
+        cursor = conn.cursor()
+        
+        cursor.execute('''
+            SELECT t.id, t.title, t.author, t.subject,
+                   rp.completion_percentage as progress,
+                   c.name as course_name,
+                   rp.last_read
+            FROM textbooks t
+            JOIN course_textbooks ct ON t.id = ct.textbook_id
+            JOIN courses c ON ct.course_id = c.id
+            JOIN enrollments e ON c.id = e.course_id
+            LEFT JOIN reading_progress rp ON t.id = rp.textbook_id AND rp.user_id = ?
+            WHERE e.student_id = ? AND e.status = 'active' AND t.is_published = 1
+            ORDER BY rp.last_read DESC
+            LIMIT 10
+        ''', (current_user['id'], current_user['id']))
+        
+        textbooks = []
+        for row in cursor.fetchall():
+            textbooks.append({
+                'id': row[0],
+                'title': row[1],
+                'author': row[2],
+                'subject': row[3],
+                'progress': row[4] or 0,
+                'course_name': row[5],
+                'last_read': row[6]
+            })
+        
+        conn.close()
+        return jsonify(textbooks)
+        
+    except Exception as e:
+        logger.error(f"Error fetching recent textbooks: {str(e)}")
+        return jsonify({'error': 'Failed to fetch textbooks'}), 500
+
+@app.route('/api/student/reading-progress', methods=['GET'])
+@token_required
+def get_student_reading_progress(current_user):
+    """Get reading progress for a student"""
+    if current_user['role'] != 'student':
+        return jsonify({'error': 'Student access required'}), 403
+    
+    try:
+        conn = get_db()
+        cursor = conn.cursor()
+        
+        cursor.execute('''
+            SELECT t.title, rp.textbook_id, rp.page_number, rp.total_pages,
+                   rp.completion_percentage, rp.reading_time
+            FROM reading_progress rp
+            JOIN textbooks t ON rp.textbook_id = t.id
+            WHERE rp.user_id = ?
+            ORDER BY rp.last_read DESC
+        ''', (current_user['id'],))
+        
+        progress = []
+        for row in cursor.fetchall():
+            progress.append({
+                'textbook_title': row[0],
+                'textbook_id': row[1],
+                'page_number': row[2],
+                'total_pages': row[3],
+                'completion_percentage': row[4],
+                'reading_time': row[5]
+            })
+        
+        conn.close()
+        return jsonify(progress)
+        
+    except Exception as e:
+        logger.error(f"Error fetching reading progress: {str(e)}")
+        return jsonify({'error': 'Failed to fetch progress'}), 500
+
+@app.route('/api/student/bookmarks', methods=['GET'])
+@token_required
+def get_student_bookmarks(current_user):
+    """Get bookmarks for a student"""
+    if current_user['role'] != 'student':
+        return jsonify({'error': 'Student access required'}), 403
+    
+    try:
+        conn = get_db()
+        cursor = conn.cursor()
+        
+        cursor.execute('''
+            SELECT a.id, a.textbook_id, a.page_number, t.title as textbook_title
+            FROM annotations a
+            JOIN textbooks t ON a.textbook_id = t.id
+            WHERE a.user_id = ? AND a.annotation_type = 'bookmark'
+            ORDER BY a.created_at DESC
+        ''', (current_user['id'],))
+        
+        bookmarks = []
+        for row in cursor.fetchall():
+            bookmarks.append({
+                'id': row[0],
+                'textbook_id': row[1],
+                'page_number': row[2],
+                'textbook_title': row[3]
+            })
+        
+        conn.close()
+        return jsonify(bookmarks)
+        
+    except Exception as e:
+        logger.error(f"Error fetching bookmarks: {str(e)}")
+        return jsonify({'error': 'Failed to fetch bookmarks'}), 500
+
+@app.route('/api/publisher/textbooks', methods=['GET'])
+@token_required
+def get_publisher_textbooks(current_user):
+    """Get textbooks for a publisher"""
+    if current_user['role'] not in ['publisher', 'admin']:
+        return jsonify({'error': 'Publisher access required'}), 403
+    
+    try:
+        conn = get_db()
+        cursor = conn.cursor()
+        
+        # Admin can see all textbooks, publisher only their own
+        if current_user['role'] == 'admin':
+            cursor.execute('''
+                SELECT id, title, author, subject, is_published, 
+                       publication_date, upload_date
+                FROM textbooks
+                ORDER BY upload_date DESC
+            ''')
+        else:
+            cursor.execute('''
+                SELECT id, title, author, subject, is_published, 
+                       publication_date, upload_date
+                FROM textbooks
+                WHERE publisher_id = ?
+                ORDER BY upload_date DESC
+            ''', (current_user['id'],))
+        
+        textbooks = []
+        for row in cursor.fetchall():
+            textbooks.append({
+                'id': row[0],
+                'title': row[1],
+                'author': row[2],
+                'subject': row[3],
+                'is_published': bool(row[4]),
+                'publication_date': row[5],
+                'upload_date': row[6],
+                'reader_count': 0  # TODO: Calculate actual reader count
+            })
+        
+        conn.close()
+        return jsonify(textbooks)
+        
+    except Exception as e:
+        logger.error(f"Error fetching publisher textbooks: {str(e)}")
+        return jsonify({'error': 'Failed to fetch textbooks'}), 500
+
+@app.route('/api/publisher/analytics', methods=['GET'])
+@token_required
+def get_publisher_analytics(current_user):
+    """Get analytics for a publisher"""
+    if current_user['role'] not in ['publisher', 'admin']:
+        return jsonify({'error': 'Publisher access required'}), 403
+    
+    try:
+        conn = get_db()
+        cursor = conn.cursor()
+        
+        # Get textbook counts
+        if current_user['role'] == 'admin':
+            cursor.execute('SELECT COUNT(*) FROM textbooks')
+        else:
+            cursor.execute('SELECT COUNT(*) FROM textbooks WHERE publisher_id = ?', 
+                         (current_user['id'],))
+        total_textbooks = cursor.fetchone()[0]
+        
+        if current_user['role'] == 'admin':
+            cursor.execute('SELECT COUNT(*) FROM textbooks WHERE is_published = 1')
+        else:
+            cursor.execute('SELECT COUNT(*) FROM textbooks WHERE publisher_id = ? AND is_published = 1', 
+                         (current_user['id'],))
+        published_textbooks = cursor.fetchone()[0]
+        
+        draft_textbooks = total_textbooks - published_textbooks
+        
+        # TODO: Calculate active readers
+        total_readers = 0
+        
+        conn.close()
+        return jsonify({
+            'total_textbooks': total_textbooks,
+            'published_textbooks': published_textbooks,
+            'draft_textbooks': draft_textbooks,
+            'total_readers': total_readers
+        })
+        
+    except Exception as e:
+        logger.error(f"Error fetching analytics: {str(e)}")
+        return jsonify({'error': 'Failed to fetch analytics'}), 500
+
+@app.route('/api/textbooks/<textbook_id>/publish', methods=['PATCH'])
+@token_required
+def publish_textbook(current_user, textbook_id):
+    """Publish a textbook"""
+    if current_user['role'] not in ['publisher', 'admin']:
+        return jsonify({'error': 'Publisher access required'}), 403
+    
+    try:
+        conn = get_db()
+        cursor = conn.cursor()
+        
+        # Check if user owns the textbook (unless admin)
+        if current_user['role'] != 'admin':
+            cursor.execute('SELECT publisher_id FROM textbooks WHERE id = ?', (textbook_id,))
+            result = cursor.fetchone()
+            if not result or result[0] != current_user['id']:
+                return jsonify({'error': 'Textbook not found or access denied'}), 404
+        
+        # Publish the textbook
+        cursor.execute('''
+            UPDATE textbooks 
+            SET is_published = 1, publication_date = CURRENT_TIMESTAMP
+            WHERE id = ?
+        ''', (textbook_id,))
+        
+        conn.commit()
+        conn.close()
+        
+        return jsonify({'message': 'Textbook published successfully'})
+        
+    except Exception as e:
+        logger.error(f"Error publishing textbook: {str(e)}")
+        return jsonify({'error': 'Failed to publish textbook'}), 500
+
+@app.route('/api/reading-progress/<textbook_id>', methods=['GET', 'PATCH'])
+@token_required
+def handle_reading_progress(current_user, textbook_id):
+    """Get or update reading progress"""
+    try:
+        conn = get_db()
+        cursor = conn.cursor()
+        
+        if request.method == 'GET':
+            cursor.execute('''
+                SELECT page_number, total_pages, completion_percentage, reading_time
+                FROM reading_progress
+                WHERE user_id = ? AND textbook_id = ?
+            ''', (current_user['id'], textbook_id))
+            
+            result = cursor.fetchone()
+            if result:
+                progress = {
+                    'page_number': result[0],
+                    'total_pages': result[1],
+                    'completion_percentage': result[2],
+                    'reading_time': result[3]
+                }
+            else:
+                progress = None
+            
+            conn.close()
+            return jsonify(progress)
+            
+        elif request.method == 'PATCH':
+            data = request.get_json()
+            page_number = data.get('page_number', 1)
+            total_pages = data.get('total_pages', 100)
+            
+            # Calculate completion percentage
+            completion_percentage = (page_number / total_pages) * 100 if total_pages > 0 else 0
+            
+            # Update or insert progress
+            cursor.execute('''
+                INSERT OR REPLACE INTO reading_progress 
+                (user_id, textbook_id, page_number, total_pages, completion_percentage, last_read)
+                VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+            ''', (current_user['id'], textbook_id, page_number, total_pages, completion_percentage))
+            
+            conn.commit()
+            conn.close()
+            
+            return jsonify({'message': 'Progress updated successfully'})
+            
+    except Exception as e:
+        logger.error(f"Error handling reading progress: {str(e)}")
+        return jsonify({'error': 'Failed to handle progress'}), 500
+
+@app.route('/api/textbooks/<textbook_id>/annotations', methods=['GET', 'POST'])
+@token_required
+def handle_annotations(current_user, textbook_id):
+    """Get or create annotations"""
+    try:
+        conn = get_db()
+        cursor = conn.cursor()
+        
+        if request.method == 'GET':
+            cursor.execute('''
+                SELECT id, page_number, annotation_type, content, color, created_at
+                FROM annotations
+                WHERE user_id = ? AND textbook_id = ?
+                ORDER BY page_number, created_at
+            ''', (current_user['id'], textbook_id))
+            
+            annotations = []
+            for row in cursor.fetchall():
+                annotations.append({
+                    'id': row[0],
+                    'page_number': row[1],
+                    'annotation_type': row[2],
+                    'content': row[3],
+                    'color': row[4],
+                    'created_at': row[5]
+                })
+            
+            conn.close()
+            return jsonify(annotations)
+            
+        elif request.method == 'POST':
+            data = request.get_json()
+            
+            cursor.execute('''
+                INSERT INTO annotations 
+                (user_id, textbook_id, page_number, annotation_type, content, color, is_shared)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            ''', (
+                current_user['id'],
+                textbook_id,
+                data.get('page_number'),
+                data.get('annotation_type'),
+                data.get('content', ''),
+                data.get('color', '#ffff00'),
+                data.get('is_shared', False)
+            ))
+            
+            conn.commit()
+            conn.close()
+            
+            return jsonify({'message': 'Annotation added successfully'}), 201
+            
+    except Exception as e:
+        logger.error(f"Error handling annotations: {str(e)}")
+        return jsonify({'error': 'Failed to handle annotations'}), 500
 
 
-def generate_book_cover(title, author='', book_id=''):
+def generate_book_cover(book_id, title, author=''):
     """Generate a simple book cover image"""
     try:
-        # Create cover image (300x400 pixels - typical book ratio)
-        width, height = 300, 400
+        # Create cover directories
+        covers_dir = os.path.join(app.config['UPLOAD_FOLDER'], 'covers')
+        os.makedirs(covers_dir, exist_ok=True)
         
-        # Create gradient background
-        img = Image.new('RGB', (width, height), color='#667eea')
-        draw = ImageDraw.Draw(img)
+        # Create a simple cover
+        width, height = 400, 600
+        cover = Image.new('RGB', (width, height), color='#2E7D89')
+        draw = ImageDraw.Draw(cover)
         
-        # Create a gradient effect
-        for y in range(height):
-            color_ratio = y / height
-            r = int(102 + (118 - 102) * color_ratio)  # 667eea to 764ba2
-            g = int(126 + (75 - 126) * color_ratio)
-            b = int(234 + (162 - 234) * color_ratio)
-            draw.line([(0, y), (width, y)], fill=(r, g, b))
-        
-        # Try to load a font, fall back to default if not available
         try:
-            title_font = ImageFont.truetype("arial.ttf", 24)
-            author_font = ImageFont.truetype("arial.ttf", 16)
-        except:
-            try:
-                title_font = ImageFont.truetype("/System/Library/Fonts/Arial.ttf", 24)
-                author_font = ImageFont.truetype("/System/Library/Fonts/Arial.ttf", 16)
-            except:
-                title_font = ImageFont.load_default()
-                author_font = ImageFont.load_default()
+            # Try to use a nice font
+            title_font = ImageFont.truetype(
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 32
+            )
+            author_font = ImageFont.truetype(
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 24
+            )
+        except Exception:
+            # Fallback to default font
+            title_font = ImageFont.load_default()
+            author_font = ImageFont.load_default()
         
         # Wrap title text
-        max_chars_per_line = 15
-        wrapped_title = textwrap.fill(title[:50], max_chars_per_line)
-        title_lines = wrapped_title.split('\n')
+        wrapper = textwrap.TextWrapper(width=20)
+        title_lines = wrapper.wrap(title)
         
-        # Calculate text position for title
+        # Draw title
         y_offset = height // 3
-        for i, line in enumerate(title_lines):
+        for line in title_lines:
             bbox = draw.textbbox((0, 0), line, font=title_font)
             text_width = bbox[2] - bbox[0]
-            x_pos = (width - text_width) // 2
-            y_pos = y_offset + (i * 30)
-            
-            # Add text shadow
-            draw.text((x_pos + 2, y_pos + 2), line, fill='black', font=title_font)
-            # Add main text
-            draw.text((x_pos, y_pos), line, fill='white', font=title_font)
+            x = (width - text_width) // 2
+            draw.text((x, y_offset), line, fill='white', font=title_font)
+            y_offset += 40
         
-        # Add author text if provided
+        # Draw author
         if author:
-            author_text = f"by {author[:30]}"
-            bbox = draw.textbbox((0, 0), author_text, font=author_font)
+            y_offset += 40
+            bbox = draw.textbbox((0, 0), f"by {author}", font=author_font)
             text_width = bbox[2] - bbox[0]
-            x_pos = (width - text_width) // 2
-            y_pos = height - 60
-            
-            # Add text shadow
-            draw.text((x_pos + 1, y_pos + 1), author_text, fill='black', font=author_font)
-            # Add main text
-            draw.text((x_pos, y_pos), author_text, fill='white', font=author_font)
+            x = (width - text_width) // 2
+            draw.text(
+                (x, y_offset), f"by {author}",
+                fill='lightgray', font=author_font
+            )
         
-        # Save the cover
-        covers_dir = create_cover_directories()
-        cover_filename = f"cover_{book_id}.png"
+        # Save cover
+        cover_filename = f'{book_id}_cover.png'
         cover_path = os.path.join(covers_dir, cover_filename)
-        img.save(cover_path, 'PNG')
+        cover.save(cover_path)
         
-        return cover_path
+        # Return relative path for database storage
+        return f'/uploads/covers/{cover_filename}'
         
     except Exception as e:
         logger.error(f"Error generating book cover: {str(e)}")
@@ -985,84 +1563,53 @@ def generate_book_cover(title, author='', book_id=''):
 
 
 def save_uploaded_cover(cover_file, book_id):
-    """Save an uploaded cover image"""
+    """Save uploaded cover file"""
     try:
-        covers_dir = create_cover_directories()
+        # Create cover directories
+        covers_dir = os.path.join(app.config['UPLOAD_FOLDER'], 'covers')
+        os.makedirs(covers_dir, exist_ok=True)
         
-        # Get file extension
-        file_ext = Path(cover_file.filename).suffix.lower()
-        if file_ext not in ['.jpg', '.jpeg', '.png', '.gif', '.webp']:
-            return None, 'Invalid image format. Use JPG, PNG, GIF, or WebP.'
+        # Generate secure filename
+        filename = secure_filename(cover_file.filename)
+        file_ext = os.path.splitext(filename)[1].lower()
         
-        # Generate filename
-        cover_filename = f"cover_{book_id}{file_ext}"
+        # Check if it's an image
+        if file_ext not in ['.jpg', '.jpeg', '.png', '.gif', '.bmp']:
+            return None, 'Cover must be an image file'
+        
+        # Save with book ID prefix
+        cover_filename = f'{book_id}_cover{file_ext}'
         cover_path = os.path.join(covers_dir, cover_filename)
+        cover_file.save(cover_path)
         
-        # Open and resize image if needed
-        img = Image.open(cover_file)
-        
-        # Convert to RGB if necessary (for PNG with transparency)
-        if img.mode in ('RGBA', 'LA', 'P'):
-            # Create white background
-            background = Image.new('RGB', img.size, (255, 255, 255))
-            if img.mode == 'P':
-                img = img.convert('RGBA')
-            background.paste(img, mask=img.split()[-1] if img.mode == 'RGBA' else None)
-            img = background
-        
-        # Resize to standard cover size while maintaining aspect ratio
-        max_width, max_height = 300, 400
-        img.thumbnail((max_width, max_height), Image.Resampling.LANCZOS)
-        
-        # Save the cover
-        img.save(cover_path, 'JPEG', quality=85)
-        
-        return cover_path, None
+        # Return relative path for database storage
+        return f'/uploads/covers/{cover_filename}', None
         
     except Exception as e:
-        logger.error(f"Error saving uploaded cover: {str(e)}")
-        return None, 'Failed to process cover image'
+        logger.error(f"Error saving cover file: {str(e)}")
+        return None, 'Failed to save cover file'
 
 
-# Route to serve cover images
-@app.route('/api/covers/<path:filename>')
+@app.route('/api/covers/<filename>')
 def serve_cover(filename):
     """Serve cover images"""
-    covers_dir = os.path.join(app.config['UPLOAD_FOLDER'], 'covers')
-    return send_file(os.path.join(covers_dir, filename))
-
-def migrate_existing_books():
-    """Generate covers for existing books that don't have one"""
     try:
-        conn = get_db()
-        cursor = conn.cursor()
+        covers_dir = os.path.join(app.config['UPLOAD_FOLDER'], 'covers')
+        cover_path = os.path.join(covers_dir, filename)
         
-        # Get books without covers
-        cursor.execute('''
-            SELECT id, title, author 
-            FROM books 
-            WHERE cover_path IS NULL OR cover_path = ''
-        ''')
-        books_without_covers = cursor.fetchall()
+        if not os.path.exists(cover_path):
+            return jsonify({'error': 'Cover not found'}), 404
         
-        for book in books_without_covers:
-            book_id, title, author = book
-            logger.info(f"Generating cover for book: {title}")
-            
-            # Generate cover
-            cover_path = generate_book_cover(book_id, title, author)
-            
-            if cover_path:
-                # Update database
-                cursor.execute('''
-                    UPDATE books 
-                    SET cover_path = ? 
-                    WHERE id = ?
-                ''', (cover_path, book_id))
-        
-        conn.commit()
-        conn.close()
-        logger.info(f"Generated covers for {len(books_without_covers)} books")
+        return send_file(cover_path)
         
     except Exception as e:
-        logger.error(f"Error migrating existing books: {str(e)}")
+        logger.error(f"Error serving cover {filename}: {str(e)}")
+        return jsonify({'error': 'Failed to serve cover'}), 500
+
+
+if __name__ == '__main__':
+    # Initialize database
+    init_db()
+    
+    # Start Flask development server
+    app.run(debug=True, host='127.0.0.1', port=5000)

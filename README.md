@@ -1,28 +1,59 @@
-# Online Bookshelf
+# EduTextbook Platform
 
-A modern web application for managing and reading your digital book collection with realistic page-turning animations.
+A comprehensive online platform for publishing, distributing, and reading educational textbooks designed specifically for students and educators.
 
 ## Features
 
-### 📚 Book Management
-- Upload and store books in multiple formats (PDF, EPUB, TXT, DOCX, HTML)
-- Full-text search across all books
-- Organize books with title, author, and metadata
-- Download books for offline reading
+### 📚 Textbook Publishing & Management
+- **Publisher Dashboard**: Complete publishing workflow for educators and content creators
+- **Multi-format Support**: Upload textbooks in PDF, EPUB, TXT, DOCX, HTML formats
+- **Course Organization**: Organize textbooks by subjects, courses, and academic levels
+- **Metadata Management**: Rich metadata including ISBN, edition, prerequisites, learning objectives
+- **Version Control**: Track textbook revisions and updates
+- **Access Control**: Manage student access through enrollment systems
 
-### 📖 Advanced Ebook Reader
-- **Realistic Page-Turning Animations**: Experience natural page flips with smooth animations
-- **Two-Page Spread View**: Read books like a real book with side-by-side pages
-- **Multiple Format Support**: 
-  - PDF rendering with high quality using PDF.js
-  - EPUB support for industry-standard ebooks
-  - Text-based books with automatic pagination
-- **Interactive Navigation**: 
-  - Click page edges to flip pages
-  - Navigation controls with Previous/Next buttons
-  - Page indicator showing current position
-- **Fullscreen Mode**: Immersive reading experience
-- **Responsive Design**: Works on different screen sizes
+### 📖 Enhanced Student Reading Experience
+- **Interactive Textbook Reader**: Modern reading interface with realistic page-turning animations
+- **Study Tools Integration**: 
+  - Highlighting and annotations with color coding
+  - Bookmarks and note-taking system
+  - Progress tracking and reading analytics
+  - Search within textbooks and across library
+- **Collaborative Features**:
+  - Shared annotations and study groups
+  - Discussion forums by chapter/section
+  - Peer-to-peer study notes sharing
+- **Accessibility Features**:
+  - Text-to-speech support
+  - Adjustable font sizes and themes
+  - High contrast modes for visual accessibility
+  - Keyboard navigation support
+
+### 🎓 Educational Features
+- **Learning Management Integration**: 
+  - Assignment integration with textbook sections
+  - Quiz and assessment tools embedded in textbooks
+  - Progress tracking for educators
+  - Grade passback to LMS systems
+- **Analytics Dashboard**:
+  - Reading engagement metrics
+  - Time spent per chapter/section
+  - Comprehension analytics
+  - Class-wide performance insights
+- **Adaptive Learning**:
+  - Personalized reading recommendations
+  - Difficulty adjustment based on comprehension
+  - Supplementary material suggestions
+
+### 🏫 Institution Management
+- **Multi-tenant Architecture**: Support for multiple schools/institutions
+- **Course Catalog Management**: Organize textbooks by academic programs
+- **Student Enrollment System**: Automated access management
+- **Instructor Tools**: 
+  - Curriculum planning integration
+  - Assignment creation and management
+  - Student progress monitoring
+  - Communication tools
 
 ### ⚙️ System Features
 - Modern Python Flask backend
@@ -31,18 +62,14 @@ A modern web application for managing and reading your digital book collection w
 - File upload and processing
 - Configurable settings (theme, app name)
 
-### 🔐 Role-Based Authentication
-- **Two User Types**: Admin and Publisher roles with different permissions
-- **Admin Users**: Full access to upload, settings, and debug features
-- **Publisher Users**: Can upload books but cannot access settings or debug mode
-- **Unauthenticated Access**: Read-only access to the book library
-- **Protected Settings**: Only admin users can modify application settings
-- **Debug Mode**: Debug features are only available to admin users
-- **Secure Login**: Token-based authentication with automatic token expiration
-- **Default Credentials**: 
-  - Admin: `admin` / `admin`
-  - Publisher: `publisher` / `publisher`
-- **Session Management**: Secure token-based sessions with logout functionality
+### 🔐 Advanced Authentication & Authorization
+- **Multi-Role System**: Students, Instructors, Publishers, Administrators
+- **Student Portal**: Personalized dashboard with enrolled courses and textbooks
+- **Instructor Dashboard**: Course management and student progress monitoring
+- **Publisher Tools**: Content creation, publishing workflow, and analytics
+- **Institution Admin**: User management, course setup, and platform configuration
+- **SSO Integration**: Support for SAML, OAuth2, and institutional login systems
+- **Secure Access Control**: Granular permissions and content protection
 
 ## Technology Stack
 
