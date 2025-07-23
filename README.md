@@ -1,6 +1,6 @@
-# EduTextbook Platform
+# EduTextbook Platform (Pure Python)
 
-A comprehensive online platform for publishing, distributing, and reading educational textbooks designed specifically for students and educators.
+A comprehensive online platform for publishing, distributing, and reading educational textbooks designed specifically for students and educators. Built entirely with Python Flask - no Node.js required!
 
 ## Features
 
@@ -56,8 +56,8 @@ A comprehensive online platform for publishing, distributing, and reading educat
   - Communication tools
 
 ### ⚙️ System Features
-- Modern Python Flask backend
-- Vue.js frontend with reactive UI
+- Pure Python Flask backend
+- HTML/CSS/JavaScript frontend with Vue.js (CDN)
 - SQLite database for metadata storage
 - File upload and processing
 - Configurable settings (theme, app name)
@@ -68,7 +68,6 @@ A comprehensive online platform for publishing, distributing, and reading educat
 - **Instructor Dashboard**: Course management and student progress monitoring
 - **Publisher Tools**: Content creation, publishing workflow, and analytics
 - **Institution Admin**: User management, course setup, and platform configuration
-- **SSO Integration**: Support for SAML, OAuth2, and institutional login systems
 - **Secure Access Control**: Granular permissions and content protection
 
 ## Technology Stack
@@ -80,18 +79,19 @@ A comprehensive online platform for publishing, distributing, and reading educat
 - **File Handling**: Werkzeug, UUID-based file naming
 
 ### Frontend
-- **Vue.js 3**: Reactive framework
+- **HTML/CSS/JavaScript**: Modern web standards
+- **Vue.js**: Reactive framework (via CDN)
 - **PDF.js**: PDF rendering
 - **ePub.js**: EPUB support
 - **Turn.js**: Page-flipping animations
-- **Axios**: HTTP client
+- **Axios**: HTTP client (via CDN)
 
 ## Installation
 
 1. Clone the repository:
 ```bash
 git clone <repository-url>
-cd online-bookshelf
+cd textbook-platform
 ```
 
 2. Create a virtual environment:
@@ -110,16 +110,18 @@ pip install -r requirements.txt
 python run.py
 ```
 
-The application will start at `http://localhost:5000`
+The application will start at `http://localhost:5001`
 
 ## Usage
 
-1. **Upload Books**: Click "Upload" and select your book files
-2. **Browse Library**: View all your books in the main library view
-3. **Read Books**: Click any book to open it in the advanced ebook reader
-4. **Navigation**: Use the controls at the bottom or click page edges to flip pages
-5. **Search**: Use the search bar to find books by title, author, or content
-6. **Settings**: Configure app name and theme preferences
+1. **Access the Platform**: Navigate to `http://localhost:5001`
+2. **Login**: Use admin/admin or publisher/publisher, or browse as guest
+3. **Upload Books**: Click "Upload" and select your book files
+4. **Browse Library**: View all books in the main library view
+5. **Read Books**: Click any book to open it in the advanced ebook reader
+6. **Navigation**: Use the controls at the bottom or click page edges to flip pages
+7. **Search**: Use the search bar to find books by title, author, or content
+8. **Settings**: Configure app name and theme preferences
 
 ## Supported Formats
 
@@ -137,21 +139,20 @@ The application uses:
 - Error handling and logging
 - CORS support for API access
 
-## License
+## File Structure
 
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## Contributing
-
-1. Fork the repository
-2. Create your feature branch
-3. Commit your changes
-4. Push to the branch
-5. Create a Pull Request
-
-## Support
-
-For issues and questions, please create an issue in the repository.
+```
+textbook-platform/
+├── app.py              # Main Flask application (1600+ lines)
+├── run.py              # Application startup script
+├── requirements.txt    # Python dependencies
+├── bookshelf.db       # SQLite database
+├── static/            # Static files (HTML, CSS, JS)
+│   └── index.html     # Main application interface
+├── uploads/           # Uploaded book files
+│   └── covers/        # Generated book covers
+└── README.md          # This file
+```
 
 ## Authentication System
 
@@ -207,3 +208,19 @@ The application implements role-based authentication with three access levels:
 - **User Management**: Admins can create and manage publisher accounts
 - **Debug Mode**: Only available to admin users
 - **User Display**: Shows username and role in logout button
+
+## License
+
+This project is licensed under the GPL-3.0 License - see the LICENSE file for details.
+
+## Contributing
+
+1. Fork the repository
+2. Create your feature branch
+3. Commit your changes
+4. Push to the branch
+5. Create a Pull Request
+
+## Support
+
+For issues and questions, please create an issue in the repository.
